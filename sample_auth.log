@@ -1,0 +1,15 @@
+Mar 17 00:13:01 kali sshd[1024]: Failed password for invalid user admin from 185.10.10.10 port 52122 ssh2
+Mar 17 00:13:05 kali sshd[1025]: Failed password for invalid user admin from 185.10.10.10 port 52123 ssh2
+Mar 17 00:13:08 kali sshd[1026]: Failed password for invalid user admin from 185.10.10.10 port 52124 ssh2
+Mar 17 00:13:11 kali sshd[1027]: Failed password for invalid user admin from 185.10.10.10 port 52125 ssh2
+Mar 17 00:13:13 kali sshd[1028]: Failed password for invalid user admin from 185.10.10.10 port 52126 ssh2
+Mar 17 00:14:02 kali sudo: pam_unix(sudo:auth): authentication failure; logname=user uid=1000 euid=0 tty=/dev/pts/0 ruser=user rhost= user=user
+Mar 17 01:01:44 kali sshd[1100]: Accepted password for alice from 10.0.0.50 port 44322 ssh2
+Mar 17 01:04:22 kali kernel: [UFW BLOCK] IN=eth0 OUT= MAC=aa:bb:cc SRC=45.33.32.156 DST=192.168.1.20 LEN=60 TOS=0x00 PREC=0x00 TTL=54 ID=12345 DF PROTO=TCP SPT=52525 DPT=22 WINDOW=14600 RES=0x00 SYN URGP=0
+Mar 17 03:15:10 kali sshd[3302]: Failed password for invalid user demo from 66.77.88.100 port 61235 ssh2
+Mar 17 04:20:10 kali sshd[9001]: Failed password for invalid user test from 8.8.8.8 port 62001 ssh2
+Mar 17 04:20:10 kali sshd[9001]: Failed password for invalid user test from 8.8.8.8 port 62001 ssh2
+Mar 17 04:20:10 kali sshd[9001]: Failed password for invalid user test from 8.8.8.8 port 62001 ssh2
+Mar 17 04:20:10 kali sshd[9001]: Failed password for invalid user test from 8.8.8.8 port 62001 ssh2
+Mar 17 04:20:10 kali sshd[9001]: Failed password for invalid user test from 8.8.8.8 port 62001 ssh2
+Mar 17 15:07:30 kali sshd[9999]: Failed password for invalid user windowscheck from 203.0.113.55 port 22 ssh2

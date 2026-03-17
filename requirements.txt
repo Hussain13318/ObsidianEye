@@ -1,0 +1,7 @@
+# ObsidianEye — Python Dependencies
+# Install with: pip install -r requirements.txt
+
+rich==13.7.1          # colored terminal output and tables
+requests==2.31.0      # HTTP requests to AbuseIPDB API
+jinja2==3.1.4         # HTML report templating
+watchdog==4.0.0       # filesystem event monitoring (used by log_reader)

@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ObsidianEye — Threat Report</title>
+
+    <!-- Chart.js from CDN — renders all charts in the dashboard -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <style>
+        /* ── Base styles ──────────────────────────────────────────────── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            background: #0d1117;   /* GitHub dark background */
+            color: #c9d1d9;        /* light grey text */
+            min-height: 100vh;
+        }
+
+        a { color: #58a6ff; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        /* ── Top navigation bar ───────────────────────────────────────── */
+        header {
+            background: #161b22;
+            border-bottom: 1px solid #30363d;
+            padding: 0.75rem 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        header .brand {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #f85149;   /* red brand colour */
+            letter-spacing: 2px;
+        }
+        header .subtitle {
+            font-size: 0.8rem;
+            color: #8b949e;
+        }
+        header .generated {
+            margin-left: auto;
+            font-size: 0.75rem;
+            color: #8b949e;
+        }
+
+        /* ── Main layout ─────────────────────────────────────────────── */
+        main {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+        }
+
+        /* ── Stat cards row ──────────────────────────────────────────── */
+        .stat-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 1.25rem 1.5rem;
+            text-align: center;
+        }
+        .stat-card .value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #f85149;
+        }
+        .stat-card .label {
+            font-size: 0.85rem;
+            color: #8b949e;
+            margin-top: 0.25rem;
+        }
+
+        /* ── Section headings ────────────────────────────────────────── */
+        h2 {
+            font-size: 1.1rem;
+            color: #e6edf3;
+            margin-bottom: 1rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid #30363d;
+        }
+
+        /* ── Chart grid ──────────────────────────────────────────────── */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        @media (max-width: 900px) {
+            .charts-grid { grid-template-columns: 1fr; }
+        }
+        .chart-box {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 1.25rem;
+        }
+        .chart-box canvas {
+            max-height: 280px;
+        }
+
+        /* ── Timeline chart (full width) ─────────────────────────────── */
+        .timeline-box {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 1.25rem;
+            margin-bottom: 2rem;
+        }
+        .timeline-box canvas {
+            max-height: 220px;
+        }
+
+        /* ── Top IPs table ───────────────────────────────────────────── */
+        .table-box {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 1.25rem;
+            margin-bottom: 2rem;
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        thead th {
+            text-align: left;
+            padding: 0.6rem 1rem;
+            background: #21262d;
+            color: #8b949e;
+            font-weight: 600;
+            border-bottom: 1px solid #30363d;
+        }
+        tbody tr {
+            border-bottom: 1px solid #21262d;
+            transition: background 0.15s;
+        }
+        tbody tr:hover { background: #1c2128; }
+        tbody td {
+            padding: 0.55rem 1rem;
+            vertical-align: middle;
+        }
+
+        /* ── Score badge (AbuseIPDB) ─────────────────────────────────── */
+        .badge {
+            display: inline-block;
+            padding: 0.15rem 0.55rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+        .badge-red    { background: #3d1a18; color: #f85149; border: 1px solid #f85149; }
+        .badge-yellow { background: #2e2515; color: #e3b341; border: 1px solid #e3b341; }
+        .badge-green  { background: #12261e; color: #3fb950; border: 1px solid #3fb950; }
+        .badge-grey   { background: #21262d; color: #8b949e; border: 1px solid #30363d; }
+
+        /* ── Full threat log table ───────────────────────────────────── */
+        .threat-type-tag {
+            background: #1f2933;
+            color: #79c0ff;
+            border: 1px solid #1f6feb;
+            border-radius: 4px;
+            padding: 0.1rem 0.45rem;
+            font-size: 0.78rem;
+            white-space: nowrap;
+        }
+        .log-line-cell {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.78rem;
+            color: #8b949e;
+            max-width: 500px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* ── Footer ──────────────────────────────────────────────────── */
+        footer {
+            text-align: center;
+            color: #484f58;
+            font-size: 0.78rem;
+            padding: 2rem 0 3rem;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════  HEADER  ═══════════════════════════════════ -->
+<header>
+    <div>
+        <div class="brand">&#128065; OBSIDIANEYE</div>
+        <div class="subtitle">Real-Time Linux Log Threat Detection</div>
+    </div>
+    <div class="generated">Generated: {{ generated_at }}</div>
+</header>
+
+<main>
+
+    <!-- ═══════════════  STAT CARDS  ══════════════════════════════════════ -->
+    <div class="stat-cards">
+        <div class="stat-card">
+            <div class="value">{{ total_threats }}</div>
+            <div class="label">Total Threats Detected</div>
+        </div>
+        <div class="stat-card">
+            <div class="value">{{ threat_type_counts | length }}</div>
+            <div class="label">Unique Threat Types</div>
+        </div>
+        <div class="stat-card">
+            <div class="value">{{ top_ips | length }}</div>
+            <div class="label">Unique Attacking IPs</div>
+        </div>
+        <div class="stat-card">
+            <!-- Count threats with a high AbuseIPDB score (>=75) -->
+            {% set high_risk = [] %}
+            {% for t in all_threats %}
+                {% if t.abuse_score is not none and t.abuse_score >= 75 %}
+                    {% set _ = high_risk.append(1) %}
+                {% endif %}
+            {% endfor %}
+            <div class="value" style="color:#e3b341;">{{ high_risk | length }}</div>
+            <div class="label">High-Risk Events (Score ≥75)</div>
+        </div>
+    </div>
+
+    <!-- ═══════════════  CHARTS  ═══════════════════════════════════════════ -->
+    <div class="charts-grid">
+
+        <!-- Threat Type Doughnut -->
+        <div class="chart-box">
+            <h2>Threat Type Breakdown</h2>
+            <canvas id="threatTypeChart"></canvas>
+        </div>
+
+        <!-- Top IPs Bar Chart -->
+        <div class="chart-box">
+            <h2>Top Attacking IPs</h2>
+            <canvas id="topIPsChart"></canvas>
+        </div>
+
+    </div>
+
+    <!-- Attack Timeline (full width) -->
+    <div class="timeline-box">
+        <h2>Attack Timeline (by Hour)</h2>
+        <canvas id="timelineChart"></canvas>
+    </div>
+
+    <!-- ═══════════════  TOP IPs TABLE  ════════════════════════════════════ -->
+    <div class="table-box">
+        <h2>Top Attacking IPs — AbuseIPDB Intelligence</h2>
+        {% if top_ips %}
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>IP Address</th>
+                    <th>Hit Count</th>
+                    <th>AbuseIPDB Score</th>
+                    <th>Risk Level</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for item in top_ips %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><code style="color:#79c0ff;">{{ item.ip }}</code></td>
+                    <td>{{ item.count }}</td>
+                    <td>
+                        {% if item.abuse_score is not none %}
+                            {{ item.abuse_score }}%
+                        {% else %}
+                            <span style="color:#484f58;">N/A</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if item.abuse_score is none %}
+                            <span class="badge badge-grey">Unknown</span>
+                        {% elif item.abuse_score >= 75 %}
+                            <span class="badge badge-red">&#9888; HIGH</span>
+                        {% elif item.abuse_score >= 40 %}
+                            <span class="badge badge-yellow">&#9888; MEDIUM</span>
+                        {% else %}
+                            <span class="badge badge-green">LOW</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+            <p style="color:#8b949e; padding:0.5rem 0;">No IP data available.</p>
+        {% endif %}
+    </div>
+
+    <!-- ═══════════════  FULL THREAT LOG  ══════════════════════════════════ -->
+    <div class="table-box">
+        <h2>All Detected Threats</h2>
+        {% if all_threats %}
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Timestamp</th>
+                    <th>Threat Type</th>
+                    <th>IP Address</th>
+                    <th>Abuse Score</th>
+                    <th>Log Line</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for threat in all_threats %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ threat.timestamp or "—" }}</td>
+                    <td><span class="threat-type-tag">{{ threat.threat_type }}</span></td>
+                    <td>
+                        {% if threat.ip %}
+                            <code style="color:#79c0ff;">{{ threat.ip }}</code>
+                        {% else %}
+                            <span style="color:#484f58;">—</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if threat.abuse_score is not none %}
+                            {% if threat.abuse_score >= 75 %}
+                                <span class="badge badge-red">{{ threat.abuse_score }}%</span>
+                            {% elif threat.abuse_score >= 40 %}
+                                <span class="badge badge-yellow">{{ threat.abuse_score }}%</span>
+                            {% else %}
+                                <span class="badge badge-green">{{ threat.abuse_score }}%</span>
+                            {% endif %}
+                        {% else %}
+                            <span style="color:#484f58;">N/A</span>
+                        {% endif %}
+                    </td>
+                    <td class="log-line-cell" title="{{ threat.log_line }}">
+                        {{ threat.log_line }}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+            <p style="color:#8b949e; padding:0.5rem 0;">No threats found.</p>
+        {% endif %}
+    </div>
+
+</main>
+
+<footer>
+    ObsidianEye &mdash; Cybersecurity Threat Detection Tool &mdash;
+    Report generated {{ generated_at }}
+</footer>
+
+<!-- ═══════════════  CHART.JS SCRIPTS  ════════════════════════════════════ -->
+<script>
+    // ── Shared dark theme defaults for all Chart.js charts ────────────────
+    Chart.defaults.color = '#8b949e';
+    Chart.defaults.borderColor = '#30363d';
+
+    // Colour palette used across charts
+    const PALETTE = [
+        '#f85149', '#e3b341', '#3fb950', '#58a6ff',
+        '#bc8cff', '#ff7b72', '#ffa657', '#79c0ff',
+        '#56d364', '#d2a8ff',
+    ];
+
+    // ── 1. Threat Type Doughnut Chart ──────────────────────────────────────
+    const threatTypeCtx = document.getElementById('threatTypeChart').getContext('2d');
+    new Chart(threatTypeCtx, {
+        type: 'doughnut',
+        data: {
+            labels: {{ chart_labels | safe }},   // injected by Jinja2
+            datasets: [{
+                data:            {{ chart_values | safe }},
+                backgroundColor: PALETTE,
+                borderColor:     '#0d1117',
+                borderWidth:     3,
+                hoverOffset:     6,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'right',
+                    labels: { boxWidth: 14, padding: 12 }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => ` ${ctx.label}: ${ctx.parsed} events`
+                    }
+                }
+            }
+        }
+    });
+
+    // ── 2. Top Attacking IPs Horizontal Bar Chart ──────────────────────────
+    const topIPsCtx = document.getElementById('topIPsChart').getContext('2d');
+    new Chart(topIPsCtx, {
+        type: 'bar',
+        data: {
+            // Build labels and values from top_ips passed by Jinja2
+            labels: [{% for item in top_ips %}"{{ item.ip }}"{% if not loop.last %}, {% endif %}{% endfor %}],
+            datasets: [{
+                label:           'Hit Count',
+                data:            [{% for item in top_ips %}{{ item.count }}{% if not loop.last %}, {% endif %}{% endfor %}],
+                backgroundColor: '#f85149aa',
+                borderColor:     '#f85149',
+                borderWidth:     1,
+                borderRadius:    4,
+            }]
+        },
+        options: {
+            indexAxis: 'y',   // horizontal bars
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { color: '#21262d' }, ticks: { precision: 0 } },
+                y: { grid: { display: false } }
+            }
+        }
+    });
+
+    // ── 3. Attack Timeline Line Chart ──────────────────────────────────────
+    const timelineCtx = document.getElementById('timelineChart').getContext('2d');
+    new Chart(timelineCtx, {
+        type: 'line',
+        data: {
+            labels:   {{ timeline_labels | safe }},
+            datasets: [{
+                label:           'Events per Hour',
+                data:            {{ timeline_values | safe }},
+                borderColor:     '#58a6ff',
+                backgroundColor: '#58a6ff22',
+                borderWidth:     2,
+                pointRadius:     3,
+                fill:            true,
+                tension:         0.3,   // slight curve for readability
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: {
+                    grid:  { color: '#21262d' },
+                    ticks: { maxRotation: 45, minRotation: 30 }
+                },
+                y: {
+                    grid:       { color: '#21262d' },
+                    beginAtZero: true,
+                    ticks:      { precision: 0 }
+                }
+            }
+        }
+    });
+</script>
+
+</body>
+</html>

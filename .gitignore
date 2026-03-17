@@ -1,0 +1,14 @@
+# Python cache and bytecode
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+.venv/
+
+# Runtime and generated outputs
+output/
+
+# OS/editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
