@@ -1,155 +1,134 @@
-# ObsidianEye 🔍
+# ObsidianEye
 
-> **Real-Time Linux Log Monitoring & Threat Detection Tool**  
-> A lightweight mini-SIEM written in Python — built for Kali Linux.
+> Real-Time Linux Log Monitoring and Threat Detection CLI  
+> Lightweight mini-SIEM for SOC labs, Kali practice, and cybersecurity coursework.
 
----
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
+![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20WSL%20%7C%20Windows-informational)
+![License](https://img.shields.io/badge/License-MIT-brightgreen)
+![Status](https://img.shields.io/badge/Status-Active-success)
 
-## What It Does
+## Why ObsidianEye
 
-ObsidianEye continuously watches Linux log files (auth.log, syslog, apache2 access logs)
-and automatically detects:
+ObsidianEye turns noisy Linux authentication logs into actionable threat signals.
+It monitors, detects, enriches, and reports suspicious activity in one flow:
 
-| Threat | Detection Method |
-|--------|-----------------|
-| Failed SSH Login | Regex on `Failed password` entries |
-| Brute Force Attack | 5+ failed logins from the same IP |
-| Privilege Escalation | Unauthorized sudo / `NOT in sudoers` |
-| Port Scan Behavior | UFW BLOCK / repeated connection attempts |
-| Unusual Login Time | Successful SSH login between 00:00–05:00 |
+1. Reads and tails Linux log files (`auth.log`, `syslog`, `apache2/access.log`).
+2. Detects known attack patterns using regex-based rules.
+3. Enriches attacker IPs with AbuseIPDB reputation scores.
+4. Exports findings to JSON and an optional HTML dashboard.
 
-Each detected threat is:
-- Displayed instantly in the terminal with **color-coded severity**
-- Enriched with an **AbuseIPDB reputation score** for the attacker's IP
-- Saved to `output/report.json`
-- Visualized in a **clean HTML dashboard** (`output/report.html`)
+## Detection Coverage
 
----
+| Threat Type | Detection Logic |
+|---|---|
+| Failed SSH Login | Matches `Failed password` patterns |
+| Brute Force Attack | 5+ failed logins from same source IP |
+| Privilege Escalation Attempt | `sudo` auth failures and `NOT in sudoers` lines |
+| Port Scan / Repeated Connection | UFW block and repeated probe signatures |
+| Unusual Login Time | Successful SSH login between 00:00 and 05:00 |
 
-## Project Structure
-
-```
-ObsidianEye/
-├── obsidianeye.py             ← main entry point (CLI)
-├── parser/
-│   ├── log_reader.py          ← reads & tails log files
-│   └── threat_detector.py     ← all regex detection rules
-├── api/
-│   └── abuseipdb.py           ← AbuseIPDB v2 API integration
-├── report/
-│   ├── template.html          ← Jinja2 HTML dashboard template
-│   └── generator.py           ← renders the HTML report
-├── output/
-│   └── report.json            ← saved threat results
-├── config.json                ← API key configuration
-└── requirements.txt           ← Python dependencies
-```
-
----
-
-## Installation
-
-**Requirements:** Python 3.10+, Kali Linux (or any Debian/Ubuntu based distro)
+## Quick Start
 
 ```bash
-# Clone the repository
-git clone https://github.com/yourname/obsidianeye.git
-cd obsidianeye
+git clone https://github.com/Hussain13318/ObsidianEye.git
+cd ObsidianEye
 
-# Install dependencies
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
----
+On Windows PowerShell:
+
+```powershell
+cd "D:\Air universty\My projects\Nights Watch"
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
 
 ## Configuration
 
-Add your **AbuseIPDB API key** to `config.json`:
+Create `config.json` from `config.example.json` and add your AbuseIPDB key:
 
 ```json
 {
-    "abuseipdb_api_key": "YOUR_API_KEY_HERE"
+    "abuseipdb_api_key": "YOUR_ABUSEIPDB_API_KEY_HERE"
 }
 ```
 
-Get a free API key at [https://www.abuseipdb.com/register](https://www.abuseipdb.com/register)  
-*(Free plan allows 1,000 checks/day — sufficient for most monitoring use cases.)*
+Get an API key: https://www.abuseipdb.com/register
 
-> **Note:** If the key is left as the placeholder or the file is missing,  
-> ObsidianEye skips IP reputation checks and continues monitoring normally.
-
----
+If `config.json` is missing or key is empty, ObsidianEye still runs and simply skips IP reputation checks.
 
 ## Usage
 
-### Live Monitoring Mode
-Tails the log file in real time and prints alerts as they happen:
+Report mode (scan full file once):
 
 ```bash
-sudo python obsidianeye.py --log /var/log/auth.log --watch
+python obsidianeye.py --log /var/log/auth.log --report
 ```
 
-### Report / Scan Mode
-Reads the entire log file, detects all threats, and generates an HTML dashboard:
+Watch mode (live monitoring):
 
 ```bash
-sudo python obsidianeye.py --log /var/log/auth.log --report
+python obsidianeye.py --log /var/log/auth.log --watch
 ```
 
-Then open `output/report.html` in a browser to view the dashboard.
+More examples:
 
-### Other log files you can monitor:
 ```bash
-sudo python obsidianeye.py --log /var/log/syslog --watch
-sudo python obsidianeye.py --log /var/log/apache2/access.log --report
+python obsidianeye.py --log /var/log/syslog --watch
+python obsidianeye.py --log /var/log/apache2/access.log --report
 ```
 
----
+## Output
 
-## HTML Dashboard Features
+| File | Purpose |
+|---|---|
+| `output/report.json` | Machine-readable event records |
+| `output/report.html` | Visual dashboard with charts and summaries |
 
-The generated `output/report.html` includes:
+Terminal output includes color-coded alerts and final summary tables (threat counts and top attacking IPs).
 
-- **Stat Cards** — total threats, unique IPs, high-risk event count
-- **Threat Type Doughnut Chart** — breakdown of attack categories
-- **Top IPs Bar Chart** — most active attacking IPs by volume
-- **Attack Timeline** — events grouped by hour
-- **IP Intelligence Table** — AbuseIPDB scores with risk levels
-- **Full Threat Log Table** — every detected event with raw log line
+## Architecture
 
----
+```text
+ObsidianEye/
+|- obsidianeye.py          # official CLI entry point
+|- obsidianeye_core.py     # main orchestration logic
+|- parser/
+|  |- log_reader.py        # safe read-all and tail implementations
+|  |- threat_detector.py   # regex detection rules
+|- api/
+|  |- abuseipdb.py         # AbuseIPDB API client
+|- report/
+|  |- generator.py         # HTML report generation
+|  |- template.html        # dashboard template
+|- config.example.json
+|- requirements.txt
+```
 
 ## Tech Stack
 
-| Component | Library |
-|-----------|---------|
-| CLI arguments | `argparse` |
-| Log file tailing | Pure Python (`seek` + `readline`) |
-| Threat detection | `re` (regex) |
-| Terminal output | `rich` |
-| IP reputation | `requests` → AbuseIPDB v2 API |
-| HTML report | `jinja2` + `Chart.js` |
-| Data storage | `json` |
-
----
-
-## Output Files
-
-| File | Description |
-|------|-------------|
-| `output/report.json` | All threats in machine-readable JSON |
-| `output/report.html` | Visual dashboard (open in browser) |
-
----
+- Python 3.10+
+- `rich` for terminal UX
+- `requests` for AbuseIPDB API calls
+- `jinja2` and `Chart.js` for HTML reporting
+- `argparse`, `json`, `re` from standard library
 
 ## Security Notes
 
-- ObsidianEye is a **read-only monitoring tool** — it never modifies log files
-- The AbuseIPDB API key is stored locally in `config.json` — **never commit this file to public repos**
-- Add `config.json` to `.gitignore` before pushing
+- `config.json` is ignored by git and should never be committed.
+- Rotate AbuseIPDB keys immediately if accidentally exposed.
+- ObsidianEye is read-only with respect to monitored log files.
 
----
+## Roadmap
+
+- Add unit tests for each detection rule.
+- Add optional CSV export.
+- Add dockerized demo profile for classroom setup.
 
 ## License
 
-MIT License — free for personal and educational use.
+MIT License.
